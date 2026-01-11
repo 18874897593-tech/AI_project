@@ -1,0 +1,24 @@
+services:
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    volumes:
+      - ./ollama_data:/root/.ollama
+    # 这一行是关键：容器启动后自动执行 pull，然后再启动服务
+    command: >
+      bash -c "ollama serve & sleep 5 && ollama pull bge-m3 && wait"
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    # 自动重启，保证服务稳定
+    restart: always
+    ports:
+      - "6333:6333" # HTTP 端口，用于 Dashboard 和简单 API
+      - "6334:6334" # gRPC 端口，用于 Spring AI 高效传输
+    volumes:
+      - ./qdrant_data:/qdrant/storage # 将数据持久化到项目目录下的 qdrant_data
+    deploy:
+      resources:
+        limits:
+          # 关键：限制内存占用，给 Java 程序和系统留出呼吸空间
+          memory: 512M
